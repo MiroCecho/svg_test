@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>SVG Test Demo</title>
+</head>
+<style>
+  .mrk1 {
+    stroke: red;
+    stroke-width: 2;
+  }
+</style>
+ <!-- https://chatgpt.com/c/68d4eb2b-0bd4-8328-8e9e-445e186e0892 -->
+<body>
+
+  <h2>SVG marker Element</h2>
+
+  <svg id="s" height="600" width="1000" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
+        <path d="M0 0 L10 5 L0 10 z" fill="black" />
+      </marker>
+    </defs>
+    <g id="grf" fill="none" stroke="black">
+      <path id="line" d="M30 10 l300 200 h250 v50 l-200 -200 v120" stroke="red" stroke-width="3" fill="none"
+        marker-end="url(#arrow)" />
+      <path d="M 10 160
+         a 140 140 0 1 0 280 0
+         a 140 140 0 1 0 -280 0" stroke="green" stroke-width="2" fill="none" />
+      <path d="M600,350 l 50,-25
+           a25,25 -30 0,1 50,-25 l 50,-25
+           a25,50 -30 0,1 50,-25 l 50,-25
+           a25,75 -30 0,1 50,-25 l 50,-25
+           a25,100 -30 0,1 50,-25 l 50,-25" fill="none" stroke="red" stroke-width="5" />
+    </g>
+
+  </svg>
+
+  <script>
+    const STEP = 20;
+    const svg = document.getElementById('s');
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const EPS = 0.01;
+    const W = 14;
+    const H = 19;
+    const ALIGN = 'perp';
+
+    function round2(num) {
+      return +num.toFixed(2);
+    }
+    function rectToPathD(cx, cy, W, H, thetaDeg, opts = {}) {
+      const hw = W / 2, hh = H / 2;
+      const t = thetaDeg * Math.PI / 180;
+      const ct = Math.cos(t), st = Math.sin(t);
+      // Rohy v lokálnych súradniciach (okolo stredu)
+      const corners = [
+        [-hw, -hh], // P0
+        [hw, -hh], // P1
+        [hw, hh], // P2
+        [-hw, hh], // P3
+      ].map(([x, y]) => [
+        round2(cx + (x * ct - y * st)),
+        round2(cy + (x * st + y * ct))
+      ]);
+      const [p0, p1, p2, p3] = corners;
+      const d1 = [round2(p1[0] - p0[0]), round2(p1[1] - p0[1])];
+      const d2 = [round2(p2[0] - p1[0]), round2(p2[1] - p1[1])];
+      const d3 = [round2(p3[0] - p2[0]), round2(p3[1] - p2[1])];
+      const d4 = [round2(p0[0] - p3[0]), round2(p0[1] - p3[1])];
+      return `M ${p0[0]} ${p0[1]} l ${d1[0]} ${d1[1]} l ${d2[0]} ${d2[1]} l ${d3[0]} ${d3[1]} l ${d4[0]} ${d4[1]} z`;
+    }
+
+
+    function placeRectsAlong(path) {
+      const len = path.getTotalLength();
+      const group = document.getElementById('grf');
+      const g = document.createElementNS(SVG_NS, 'g');
+      const pth = document.createElementNS(SVG_NS, 'path');
+      var D = "";
+      for (let d = 0; d <= len; d += STEP) {
+        const d0 = d === 0 ? d + EPS : (d >= len ? d - EPS : d);
+        const pA = path.getPointAtLength(Math.max(0, d0 - EPS));
+        const pB = path.getPointAtLength(Math.min(len, d0 + EPS));
+        const angleRad = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+        const thetaDeg = (ALIGN === 'perp' ? angleRad + Math.PI / 2 : angleRad) * 180 / Math.PI;
+        D += rectToPathD(pB.x, pB.y, W, H, thetaDeg);
+      }
+      pth.setAttribute('d', D);
+      pth.setAttribute('class', 'mrk1');
+      g.appendChild(pth);
+      group.appendChild(g);
+    }
+
+    // FIX: cielene vyber len pathy v #grf (mimo <defs>)
+    document.querySelectorAll('#grf path').forEach(placeRectsAlong);
+  </script>
+
+</body>
+
+</html>
